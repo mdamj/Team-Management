@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amjad Team Manager</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>Amjad Team Manager</h1>
+
+<div class="form-panel">
+  <div class="form-row">
+    <div class="field">
+      <label for="inp-name">Name</label>
+      <input type="text" id="inp-name" placeholder="John Doe">
+    </div>
+    <div class="field">
+      <label for="inp-role">Role</label>
+      <input type="text" id="inp-role" placeholder="Designer">
+    </div>
+    <div class="field">
+      <label for="inp-bio">Bio</label>
+      <input type="text" id="inp-bio" placeholder="Short bio...">
+    </div>
+    <div class="color-field">
+      <label for="inp-color">Badge Color</label>
+      <input type="color" id="inp-color" value="#000000">
+    </div>
+  </div>
+  <button class="add-btn" id="add-btn">+ Add Card</button>
+</div>
+<div class="grid" id="grid"></div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2>Edit Member</h2>
+    <div class="field">
+      <label for="edit-name">Name</label>
+      <input type="text" id="edit-name">
+    </div>
+    <div class="field">
+      <label for="edit-role">Role</label>
+      <input type="text" id="edit-role">
+    </div>
+    <div class="field">
+      <label for="edit-bio">Bio</label>
+      <input type="text" id="edit-bio">
+    </div>
+    <div class="color-field">
+      <label for="edit-color">Badge Color</label>
+      <input type="color" id="edit-color">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-cancel">Cancel</button>
+      <button class="btn-save" id="btn-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // State 
+ let members = [];
+  let nextId = 1;
+  let editingId = null;
+
+  // Helpers
+  function initials(name) {
+    return name.trim().split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  }
+
+  function makeField(tag, className, text) {
+    const el = document.createElement(tag);
+    el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  // Build a single card using DOM 
+  function createCard(m, index) {
+    // card wrapper
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = (index * 0.05) + 's';
+
+    // avatar
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = initials(m.name) || '?';
+    card.appendChild(avatar);
+
+    // name
+    const name = document.createElement('div');
+    name.className = 'card-name';
+    name.textContent = m.name;
+    card.appendChild(name);
+
+    // badge (only if role exists)
+    if (m.role) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.style.background = m.color;
+      badge.textContent = m.role;
+      card.appendChild(badge);
+    }
+
+    // bio
+    const bio = document.createElement('div');
+    bio.className = 'card-bio';
+    bio.textContent = m.bio;
+    card.appendChild(bio);
+
+    // actions
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn btn-edit';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => openEdit(m.id));
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'btn btn-delete';
+    deleteBtn.textContent = 'Delete';
+    deleteBtn.addEventListener('click', () => deleteCard(m.id));
+
+    actions.appendChild(editBtn);
+    actions.appendChild(deleteBtn);
+    card.appendChild(actions);
+
+    return card;
+  }
+
+  // Render all cards 
+  function renderAll() {
+    const grid = document.getElementById('grid');
+    // remove existing cards
+    while (grid.firstChild) grid.removeChild(grid.firstChild);
+    // append fresh cards
+    members.forEach((m, i) => grid.appendChild(createCard(m, i)));
+  }
+
+  // Add card 
+  function addCard() {
+    const nameEl  = document.getElementById('inp-name');
+    const roleEl  = document.getElementById('inp-role');
+    const bioEl   = document.getElementById('inp-bio');
+    const colorEl = document.getElementById('inp-color');
+
+    const name = nameEl.value.trim();
+    if (!name) { nameEl.focus(); return; }
+
+    members.push({
+      id: nextId++,
+      name,
+      role:  roleEl.value.trim(),
+      bio:   bioEl.value.trim(),
+      color: colorEl.value
+    });
+
+    nameEl.value = '';
+    roleEl.value = '';
+    bioEl.value  = '';
+    renderAll();
+  }
+
+  // Delete card
+  function deleteCard(id) {
+    members = members.filter(m => m.id !== id);
+    renderAll();
+  }
+
+  // Open edit modal 
+  function openEdit(id) {
+    const m = members.find(x => x.id === id);
+    editingId = id;
+    document.getElementById('edit-name').value  = m.name;
+    document.getElementById('edit-role').value  = m.role;
+    document.getElementById('edit-bio').value   = m.bio;
+    document.getElementById('edit-color').value = m.color;
+    document.getElementById('modal').classList.add('open');
+  }
+
+  // Close modal 
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    editingId = null;
+  }
+
+  // Save edit 
+  function saveEdit() {
+    const m = members.find(x => x.id === editingId);
+    if (!m) return;
+    m.name  = document.getElementById('edit-name').value.trim() || m.name;
+    m.role  = document.getElementById('edit-role').value.trim();
+    m.bio   = document.getElementById('edit-bio').value.trim();
+    m.color = document.getElementById('edit-color').value;
+    closeModal();
+    renderAll();
+  }
+
+  // Event listener
+  document.getElementById('add-btn').addEventListener('click', addCard);
+  document.getElementById('btn-save').addEventListener('click', saveEdit);
+  document.getElementById('btn-cancel').addEventListener('click', closeModal);
+
+  document.getElementById('inp-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addCard();
+  });
+
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeModal();
+  });
+
+  // Init 
+  renderAll();
+</script>
+</body>
+</html>
